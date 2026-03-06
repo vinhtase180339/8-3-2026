@@ -1,0 +1,534 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: black;
+    overflow: hidden;
+    font-family: Arial;
+}
+
+/* VIDEO */
+
+.video-bg {
+    position: fixed;
+    top: 0;
+    left: 0;
+
+    width: 100vw;
+    height: 100vh;
+
+    object-fit: cover;
+}
+
+/* MOBILE KHÔNG CẮT VIDEO */
+
+@media(max-width:768px) {
+
+    .video-bg {
+        object-fit: contain;
+    }
+
+}
+
+/* INTRO */
+
+.logo-screen {
+
+    position: fixed;
+    top: 0;
+    left: 0;
+
+    width: 100vw;
+    height: 100vh;
+
+    display: flex;
+    flex-direction: column;
+
+    justify-content: center;
+    align-items: center;
+
+    background: black;
+
+    z-index: 10;
+
+    overflow: hidden;
+
+    transition: opacity .6s;
+
+}
+
+/* TAP TEXT */
+
+.tap-text {
+
+    margin-top: 40px;
+    color: #ccc;
+
+    animation: blink 1.5s infinite;
+
+}
+
+/* FLOAT */
+
+@keyframes float {
+
+    0% {
+        transform: translateY(0)
+    }
+
+    50% {
+        transform: translateY(-10px)
+    }
+
+    100% {
+        transform: translateY(0)
+    }
+
+}
+
+/* BLINK */
+
+@keyframes blink {
+
+    0% {
+        opacity: 1
+    }
+
+    50% {
+        opacity: .3
+    }
+
+    100% {
+        opacity: 1
+    }
+
+}
+
+@keyframes fall {
+
+    0% {
+        transform: translateY(-100px)
+    }
+
+    100% {
+        transform: translateY(100vh)
+    }
+
+}
+
+/* ENTER SCREEN */
+
+.enter-screen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    /* Màu nền: Thay vì để màu đen, hãy dùng màu hồng chủ đạo của ảnh 
+       để phần khoảng trống trông như là một phần của trang web */
+    background-color: #f794ae;
+
+    background-image: url("image/background.png");
+
+    /* CHÌA KHÓA: contain sẽ giữ nguyên tỉ lệ ảnh, thấy hết 4 góc */
+    background-size: contain;
+
+    background-position: center;
+    background-repeat: no-repeat;
+
+    z-index: 20;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .5s;
+}
+
+/* ENTER BUTTON */
+.enter-btn {
+    padding: 12px 28px;
+    font-size: 18px;
+    /* Giữ tông màu gỗ nhưng làm sáng hơn một chút */
+    background: linear-gradient(145deg, #e5b87e, #b57a3f);
+    color: #fff;
+    border-radius: 8px;
+    text-decoration: none;
+    border: 2px solid #8b5a2b;
+
+    /* Box shadow có thêm ánh sáng tỏa ra */
+    box-shadow:
+        0 4px 0 #8b5a2b,
+        0 0 15px rgba(216, 168, 107, 0.4),
+        /* Hào quang nhẹ xung quanh nút */
+        0 6px 15px rgba(0, 0, 0, 0.3);
+
+    transition: all .2s ease;
+    position: relative;
+    /* Bắt buộc để làm vệt sáng chạy */
+    overflow: hidden;
+    /* Để vệt sáng không tràn ra ngoài nút */
+    display: inline-block;
+    font-weight: bold;
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+/* HIỆU ỨNG VỆT SÁNG QUÉT QUA (LẤP LÁNH) */
+.enter-btn::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -150%;
+    /* Bắt đầu từ ngoài bên trái */
+    width: 50%;
+    height: 100%;
+    background: linear-gradient(to right,
+            rgba(255, 255, 255, 0) 0%,
+            rgba(255, 255, 255, 0.6) 50%,
+            rgba(255, 255, 255, 0) 100%);
+    transform: skewX(-25deg);
+    /* Làm vệt sáng nghiêng cho đẹp */
+    transition: none;
+    animation: shine-animation 3s infinite;
+    /* Tự động chạy lấp lánh */
+}
+
+@keyframes shine-animation {
+    0% {
+        left: -150%;
+    }
+
+    30% {
+        left: 150%;
+    }
+
+    /* Chạy vèo qua */
+    100% {
+        left: 150%;
+    }
+
+    /* Nghỉ một lúc trước khi lặp lại */
+}
+
+.enter-btn:hover {
+    transform: translateY(-2px);
+    /* Khi hover thì nút rực sáng hơn */
+    box-shadow:
+        0 6px 0 #8b5a2b,
+        0 0 25px rgba(255, 255, 255, 0.6),
+        /* Ánh sáng trắng rực */
+        0 10px 20px rgba(0, 0, 0, 0.35);
+    filter: brightness(1.1);
+}
+
+.enter-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 2px 0 #8b5a2b;
+}
+
+/* MOBILE */
+@media(max-width:768px) {
+
+    .enter-btn {
+
+        padding: 8px 18px;
+        font-size: 14px;
+        border-radius: 6px;
+
+    }
+
+}
+
+/* 1. Phần Logo: Hiệu ứng viền kép và xoay nhẹ */
+.logo-img {
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    object-fit: cover;
+    padding: 5px;
+
+    /* Giữ viền đứt đoạn */
+    border: 2px dashed rgba(255, 255, 255, 0.6);
+
+    /* Giữ margin */
+    margin-bottom: 100px;
+
+    /* Nền đen dự phòng để thấy rõ hiệu ứng phát sáng */
+    background-color: rgba(0, 0, 0, 0.2);
+
+    /* --- CẬP NHẬT HIỆU ỨNG LẤP LÁNH --- */
+    position: relative;
+    /* Cần thiết cho hiệu ứng Shine sweep */
+    overflow: hidden;
+    /* Cắt bỏ phần vệt sáng thừa bên ngoài */
+
+    /* Kết hợp 2 animation: xoay viền và lấp lánh */
+    animation:
+        rotateBorder 10s linear infinite,
+        /* Animation cũ */
+        sparkleGlow 4s ease-in-out infinite;
+    /* Animation lấp lánh mới */
+}
+
+/* --- ĐỊNH NGHĨA KEYFRAMES MỚI --- */
+
+/* 1. Hiệu ứng phát sáng lấp lánh (Sparkle Glow) */
+@keyframes sparkleGlow {
+
+    0%,
+    100% {
+        /* Phát sáng dịu nhẹ */
+        box-shadow:
+            0 0 10px rgba(255, 255, 255, 0.3),
+            0 0 20px rgba(255, 255, 255, 0.1);
+        border-color: rgba(255, 255, 255, 0.5);
+    }
+
+    50% {
+        /* Phát sáng rực rỡ và đổi tông màu nhẹ (tím hồng lấp lánh) */
+        box-shadow:
+            0 0 20px rgba(255, 255, 255, 0.8),
+            /* Phát sáng trắng */
+            0 0 30px rgba(255, 183, 197, 0.6),
+            /* Thêm ánh hồng nhẹ */
+            0 0 40px rgba(255, 0, 255, 0.4);
+        /* Thêm ánh tím Neon */
+        border-color: rgba(255, 255, 255, 0.9);
+    }
+}
+
+/* --- BỔ SUNG: HIỆU ỨNG VỆT SÁNG QUÉT QUA (SHINE SWEEP) --- */
+/* (Để hiệu ứng này hoạt động, bạn cần đảm bảo logo-img nằm trong một container) */
+/* Nếu không có container, bạn có thể bỏ qua phần này, chỉ dùng Glow ở trên là đủ */
+
+.logo-img::after {
+    content: "";
+    position: absolute;
+    top: -50%;
+    left: -150%;
+    width: 200%;
+    height: 200%;
+    background: linear-gradient(to right,
+            transparent,
+            rgba(255, 255, 255, 0.1) 10%,
+            /* Vệt sáng mờ */
+            rgba(255, 255, 255, 0.6) 50%,
+            /* Tâm điểm sáng nhất */
+            rgba(255, 255, 255, 0.1) 90%,
+            transparent);
+    transform: rotate(30deg);
+    /* Độ nghiêng của vệt sáng */
+    animation: shineSweep 5s infinite;
+    /* Chu kỳ quét */
+}
+
+@keyframes shineSweep {
+    0% {
+        left: -150%;
+    }
+
+    20%,
+    100% {
+        left: 100%;
+    }
+
+    /* Quét qua nhanh rồi nghỉ 4s */
+}
+
+/* Hiệu ứng viền xoay quanh Logo */
+@keyframes rotateBorder {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* --- STYLE CHO TIÊU ĐỀ CHÍNH --- */
+.title {
+    /* Sử dụng font Montserrat hoặc Inter để chữ cực kỳ sắc nét và hiện đại */
+    font-family: 'Montserrat', 'Inter', sans-serif;
+
+    font-size: 1.8rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    margin: 35px 0 25px 0;
+    letter-spacing: 6px;
+    color: #ffffff;
+
+    /* Hiệu ứng phát sáng */
+    text-shadow:
+        0 0 10px rgba(255, 255, 255, 0.8),
+        0 0 20px rgba(255, 255, 255, 0.4),
+        2px 2px 5px rgba(0, 0, 0, 0.7);
+
+    animation: floatTitle 3s ease-in-out infinite;
+    text-align: center;
+}
+
+/* --- STYLE CHO DÒNG CHÚC MỪNG 8/3 --- */
+.sub {
+    /* Dùng font Dancing Script để tạo nét chữ viết tay mềm mại, nghệ thuật */
+    font-family: 'Dancing Script', cursive;
+
+    font-size: 2rem;
+    /* Font này thường nhỏ hơn nên mình tăng size lên tí */
+    font-weight: 700;
+    letter-spacing: 1px;
+    /* Font viết tay không nên giãn chữ quá rộng */
+    margin-top: 10px;
+
+    background: linear-gradient(45deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+
+    filter: drop-shadow(0 0 12px rgba(255, 154, 158, 0.8));
+    position: relative;
+    display: inline-block;
+}
+
+/* Tinh chỉnh lại thanh trang trí để không lấn lướt Title */
+.sub::before,
+.sub::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: 30px;
+    height: 1.5px;
+    background: #ff9a9e;
+    box-shadow: 0 0 8px #ff9a9e;
+    /* Làm thanh gạch phát sáng theo chữ */
+}
+
+.sub::before {
+    right: 120%;
+}
+
+.sub::after {
+    left: 120%;
+    transform: rotate(180deg);
+}
+
+/* --- HIỆU ỨNG CHUYỂN ĐỘNG --- */
+@keyframes floatTitle {
+
+    0%,
+    100% {
+        transform: translateY(0);
+        filter: brightness(1);
+    }
+
+    50% {
+        transform: translateY(-10px);
+        filter: brightness(1.3);
+        /* Chữ sẽ sáng bừng lên khi bay lên cao */
+    }
+}
+
+/* Container chứa pháo hoa */
+.firework-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    /* Không cản trở tương tác */
+    z-index: 12;
+    /* Nằm trên video nhưng dưới hoa rơi (nếu có) */
+    overflow: hidden;
+}
+
+/* Một hạt pháo hoa */
+.firework-particle {
+    position: absolute;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    /* Hiệu ứng phát sáng dịu nhẹ (Neon Glow) */
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.8), 0 0 20px rgba(255, 255, 255, 0.5);
+    opacity: 0;
+    animation: fireworkFlyUp 3s ease-out forwards;
+}
+
+/* Hiệu ứng bay lên và nổ nhỏ */
+@keyframes fireworkFlyUp {
+    0% {
+        transform: translateY(100vh) scale(1);
+        opacity: 1;
+    }
+
+    50% {
+        /* Bay lên đến khoảng giữa màn hình thì nổ nhỏ */
+        transform: translateY(50vh) scale(1.2);
+        opacity: 1;
+    }
+
+    70% {
+        /* Nổ tung ra một chút */
+        transform: translateY(45vh) scale(1.5);
+        opacity: 0.8;
+    }
+
+    100% {
+        /* Mờ dần và biến mất */
+        transform: translateY(40vh) scale(0);
+        opacity: 0;
+    }
+}
+
+.audio-notice {
+    position: fixed;
+    /* Đưa xuống dưới một chút để không che mặt nhân vật/logo */
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    /* Đảm bảo luôn nằm trên cùng */
+
+    /* Hiệu ứng kính mờ (Glassmorphism) */
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+
+    color: #fff;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    padding: 10px 20px;
+    border-radius: 50px;
+
+    /* Viền sáng mảnh */
+    border: 1px solid rgba(255, 255, 255, 0.3);
+
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+
+    /* Animation mượt hơn */
+    animation: pulseNotice 2.5s infinite ease-in-out;
+}
+
+@keyframes pulseNotice {
+
+    0%,
+    100% {
+        opacity: 0.7;
+        transform: translateX(-50%) translateY(0) scale(0.98);
+    }
+
+    50% {
+        opacity: 1;
+        transform: translateX(-50%) translateY(-5px) scale(1);
+        box-shadow: 0 0 20px rgba(255, 255, 255, 0.4);
+    }
+}
