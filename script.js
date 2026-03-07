@@ -6,6 +6,9 @@ const enterBtn = document.querySelector(".enter-btn");
 let started = false;
 let fireworkInterval;
 
+// Fix Android: preload video ngay khi trang load
+video.load();
+
 /* HÀM DỪNG VÀ XÓA PHÁO HOA */
 function stopFireworks() {
     if (fireworkInterval) clearInterval(fireworkInterval);
@@ -17,8 +20,9 @@ function stopFireworks() {
     }
 }
 
-/* CLICK / TOUCH */
+/* CLICK / TOUCH - dùng cả 2 event để chắc chắn bắt được trên Android */
 logoScreen.addEventListener("pointerdown", startVideo);
+logoScreen.addEventListener("touchstart", startVideo, { passive: true });
 
 /* VIDEO KẾT THÚC */
 video.addEventListener("ended", () => {
@@ -28,6 +32,13 @@ video.addEventListener("ended", () => {
         window.location.href = "Home/index.html";
     }, 5000);
 });
+
+// Fallback: nếu video không load được sau 8s thì nhảy trang
+const fallback = setTimeout(() => {
+    window.location.href = "Home/index.html";
+}, 8000);
+
+video.addEventListener("ended", () => clearTimeout(fallback));
 
 /* BẤM NÚT */
 if (enterBtn) {
@@ -71,10 +82,12 @@ function addFirework(container) {
 
 createFireworks();
 
-/* START VIDEO - chỉ giữ 1 hàm duy nhất */
+/* START VIDEO */
 function startVideo() {
     if (started) return;
     started = true;
+
+    clearTimeout(fallback); // hủy fallback nếu user đã bấm
 
     stopFireworks();
 
@@ -85,8 +98,16 @@ function startVideo() {
         setTimeout(() => notice.remove(), 500);
     }
 
-    video.muted = false;
+    // Android: phải muted khi play, sau đó mới unmute
+    video.muted = true;
+    video.play().then(() => {
+        video.muted = false; // unmute sau khi play thành công
+    }).catch(err => {
+        console.log("Video error:", err);
+        // Nếu play thất bại, nhảy trang luôn
+        window.location.href = "Home/index.html";
+    });
+
     logoScreen.style.opacity = "0";
     setTimeout(() => { logoScreen.style.display = "none"; }, 600);
-    video.play().catch(err => console.log("Video error:", err));
 }
