@@ -6,8 +6,12 @@ const enterBtn = document.querySelector(".enter-btn");
 let started = false;
 let fireworkInterval;
 
-// Fix Android: preload video ngay khi trang load
 video.load();
+
+/* FALLBACK: khai báo trước để startVideo dùng được */
+const fallback = setTimeout(() => {
+    window.location.href = "Home/index.html";
+}, 8000);
 
 /* HÀM DỪNG VÀ XÓA PHÁO HOA */
 function stopFireworks() {
@@ -60,11 +64,6 @@ video.addEventListener("ended", () => {
         window.location.href = "Home/index.html";
     }, 5000);
 });
-
-/* FALLBACK: nhảy trang sau 8s nếu video không load được */
-const fallback = setTimeout(() => {
-    window.location.href = "Home/index.html";
-}, 8000);
 
 /* BẤM NÚT */
 if (enterBtn) {
