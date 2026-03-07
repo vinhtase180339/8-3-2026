@@ -55,9 +55,7 @@ async function login() {
             confirmButtonColor: '#ff4d79',
             background: '#fff3f5',
             backdrop: `rgba(255, 77, 121, 0.3) blur(8px)`,
-            customClass: {
-                popup: 'swal-pink-popup'
-            }
+            customClass: { popup: 'swal-pink-popup' }
         });
     }
 
@@ -195,11 +193,11 @@ async function rutLoc() {
             if (uDoc.data().used) throw "used";
             if (stats.winners >= 5) throw "empty";
 
-            // 🔀 Lấy thứ tự đã xáo hoặc tạo mới nếu là người đầu tiên
-            let shuffled = stats.shuffledRewards || null;
-            if (!shuffled) {
-                shuffled = shuffleArray(rawRewards);
-            }
+            // 🔀 Nếu winners = 0 (game mới/reset) → luôn xáo lại để đảm bảo ngẫu nhiên mỗi lần chơi mới
+            // Nếu đang giữa game (winners > 0) → dùng thứ tự đã lưu để không trùng giải
+            let shuffled = (stats.winners === 0 || !stats.shuffledRewards)
+                ? shuffleArray(rawRewards)
+                : stats.shuffledRewards;
 
             const money = shuffled[stats.winners];
             const msg = loiChuc[Math.floor(Math.random() * loiChuc.length)];
@@ -268,6 +266,17 @@ async function rutLoc() {
             customClass: { popup: 'swal-pink-popup', confirmButton: 'swal-btn-confirm' }
         });
     }
+}
+
+// 🔄 RESET GAME (dành cho Admin)
+// Gọi hàm này từ console trình duyệt: resetGame()
+// Sau khi reset, lần bốc đầu tiên sẽ tạo thứ tự ngẫu nhiên mới hoàn toàn
+async function resetGame() {
+    await db.collection("stats").doc("summary").set({
+        winners: 0,
+        shuffledRewards: firebase.firestore.FieldValue.delete()
+    }, { merge: true });
+    console.log("✅ Game đã reset! Thứ tự giải sẽ được xáo mới khi người đầu tiên bốc.");
 }
 
 // 💳 LOGIC RÚT TIỀN
