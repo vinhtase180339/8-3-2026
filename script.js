@@ -20,12 +20,40 @@ function stopFireworks() {
     }
 }
 
-/* CLICK / TOUCH - dùng cả 2 event để chắc chắn bắt được trên Android */
+/* START VIDEO */
+function startVideo() {
+    if (started) return;
+    started = true;
+
+    clearTimeout(fallback);
+    stopFireworks();
+
+    const notice = document.querySelector('.audio-notice');
+    if (notice) {
+        notice.style.transition = "opacity 0.5s ease";
+        notice.style.opacity = "0";
+        setTimeout(() => notice.remove(), 500);
+    }
+
+    video.muted = true;
+    video.play().then(() => {
+        video.muted = false;
+    }).catch(err => {
+        console.log("Video error:", err);
+        window.location.href = "Home/index.html";
+    });
+
+    logoScreen.style.opacity = "0";
+    setTimeout(() => { logoScreen.style.display = "none"; }, 600);
+}
+
+/* CLICK / TOUCH */
 logoScreen.addEventListener("pointerdown", startVideo);
 logoScreen.addEventListener("touchstart", startVideo, { passive: true });
 
 /* VIDEO KẾT THÚC */
 video.addEventListener("ended", () => {
+    clearTimeout(fallback);
     enterScreen.style.opacity = "1";
     enterScreen.style.pointerEvents = "auto";
     setTimeout(() => {
@@ -33,12 +61,10 @@ video.addEventListener("ended", () => {
     }, 5000);
 });
 
-// Fallback: nếu video không load được sau 8s thì nhảy trang
+/* FALLBACK: nhảy trang sau 8s nếu video không load được */
 const fallback = setTimeout(() => {
     window.location.href = "Home/index.html";
 }, 8000);
-
-video.addEventListener("ended", () => clearTimeout(fallback));
 
 /* BẤM NÚT */
 if (enterBtn) {
@@ -81,33 +107,3 @@ function addFirework(container) {
 }
 
 createFireworks();
-
-/* START VIDEO */
-function startVideo() {
-    if (started) return;
-    started = true;
-
-    clearTimeout(fallback); // hủy fallback nếu user đã bấm
-
-    stopFireworks();
-
-    const notice = document.querySelector('.audio-notice');
-    if (notice) {
-        notice.style.transition = "opacity 0.5s ease";
-        notice.style.opacity = "0";
-        setTimeout(() => notice.remove(), 500);
-    }
-
-    // Android: phải muted khi play, sau đó mới unmute
-    video.muted = true;
-    video.play().then(() => {
-        video.muted = false; // unmute sau khi play thành công
-    }).catch(err => {
-        console.log("Video error:", err);
-        // Nếu play thất bại, nhảy trang luôn
-        window.location.href = "Home/index.html";
-    });
-
-    logoScreen.style.opacity = "0";
-    setTimeout(() => { logoScreen.style.display = "none"; }, 600);
-}
