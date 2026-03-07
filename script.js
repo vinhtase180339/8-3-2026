@@ -8,7 +8,7 @@ let fireworkInterval;
 
 video.load();
 
-/* FALLBACK: khai báo trước để startVideo dùng được */
+/* FALLBACK */
 const fallback = setTimeout(() => {
     window.location.href = "Home/index.html";
 }, 8000);
@@ -39,21 +39,29 @@ function startVideo() {
         setTimeout(() => notice.remove(), 500);
     }
 
-    video.muted = true;
-    video.play().then(() => {
-        video.muted = false;
-    }).catch(err => {
-        console.log("Video error:", err);
-        window.location.href = "Home/index.html";
-    });
-
     logoScreen.style.opacity = "0";
     setTimeout(() => { logoScreen.style.display = "none"; }, 600);
+
+    const tryPlay = () => {
+        video.muted = true;
+        video.play().then(() => {
+            video.muted = false;
+        }).catch(err => {
+            console.log("Video error:", err);
+            window.location.href = "Home/index.html";
+        });
+    };
+
+    if (video.readyState >= 2) {
+        tryPlay();
+    } else {
+        video.addEventListener("canplay", tryPlay, { once: true });
+    }
 }
 
 /* CLICK / TOUCH */
-logoScreen.addEventListener("pointerdown", startVideo);
-logoScreen.addEventListener("touchstart", startVideo, { passive: true });
+logoScreen.addEventListener("click", startVideo);
+logoScreen.addEventListener("touchend", startVideo, { passive: true });
 
 /* VIDEO KẾT THÚC */
 video.addEventListener("ended", () => {
