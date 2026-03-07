@@ -13,6 +13,16 @@ const loiChuc = ["Chúc bạn luôn xinh đẹp 💖", "Luôn vui vẻ 🌸", "H
 let currentUser = "";
 let currentBalance = 0;
 
+// 🔀 Xáo trộn mảng (Fisher-Yates)
+function shuffleArray(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+}
+
 // 🔐 ĐĂNG NHẬP
 async function login() {
     const code = document.getElementById("code").value.trim();
@@ -32,7 +42,7 @@ async function login() {
     const doc = await db.collection("codes").doc(code).get();
     if (!doc.exists) {
         return Swal.fire({
-            position: 'center', // ✅ Đã đổi sang center
+            position: 'center',
             title: '<span style="color: #ff4d79; font-family: \'Dancing Script\', cursive; font-size: 2.2rem;">Ôi, có chút nhầm lẫn...</span>',
             html: `
             <div style="font-size: 60px; margin-bottom: 20px; animation: heartBeat 1.5s infinite;">💎</div>
@@ -93,7 +103,7 @@ function startListeningStatus(code) {
 
                 if (currentBalance > 0) {
                     Swal.fire({
-                        position: 'center', // ✅ Đã đổi sang center
+                        position: 'center',
                         title: 'Ting Ting! 💰',
                         text: 'Lộc đã được Admin chuyển vào tài khoản của bạn rồi nhé!',
                         icon: 'success',
@@ -119,7 +129,6 @@ async function rutLoc() {
         const s = document.createElement('style');
         s.id = 'swal-styles';
         s.textContent = `
-            /* Căn chỉnh lại cho center hợp lý */
             .swal-pink-popup { border-radius: 28px !important; padding: 36px 28px 28px !important; background: #ffffff !important; box-shadow: 0 24px 60px rgba(255,100,160,.18) !important; border: 1.5px solid rgba(255,150,190,.20) !important; font-family: inherit !important; width: 90% !important; max-width: 380px !important; }
             .swal-btn-confirm { background: linear-gradient(135deg, #ff4da6, #ff79c6) !important; border: none !important; color: #fff !important; font-weight: 700 !important; font-size: 14px !important; padding: 12px 32px !important; border-radius: 50px !important; box-shadow: 0 6px 20px rgba(255,77,166,.35) !important; transition: all .25s ease !important; margin: 5px !important; }
             .swal-btn-cancel { background: #f8bbd0 !important; border: none !important; color: #ff4da6 !important; font-weight: 600 !important; font-size: 14px !important; padding: 12px 25px !important; border-radius: 50px !important; transition: all .25s ease !important; margin: 5px !important; }
@@ -136,7 +145,7 @@ async function rutLoc() {
         }
 
         const { value: userName, isDismissed } = await Swal.fire({
-            position: 'center', // ✅ Đã đổi sang center
+            position: 'center',
             title: '<span style="color: #ff4da6; font-family: \'Dancing Script\', cursive; font-size: 1.8rem;">Nàng tên là gì nhỉ?</span>',
             input: 'text',
             inputPlaceholder: 'Nhập tên hoặc biệt danh của nàng...',
@@ -162,7 +171,7 @@ async function rutLoc() {
         if (isDismissed || !userName) return;
 
         Swal.fire({
-            position: 'center', // ✅ Đã đổi sang center
+            position: 'center',
             html: `
                 <div style="padding:10px 0 4px;text-align:center;">
                     <div style="font-size:36px;margin-bottom:10px;">🎀</div>
@@ -186,7 +195,13 @@ async function rutLoc() {
             if (uDoc.data().used) throw "used";
             if (stats.winners >= 5) throw "empty";
 
-            const money = rawRewards[stats.winners];
+            // 🔀 Lấy thứ tự đã xáo hoặc tạo mới nếu là người đầu tiên
+            let shuffled = stats.shuffledRewards || null;
+            if (!shuffled) {
+                shuffled = shuffleArray(rawRewards);
+            }
+
+            const money = shuffled[stats.winners];
             const msg = loiChuc[Math.floor(Math.random() * loiChuc.length)];
 
             t.update(userRef, {
@@ -197,7 +212,10 @@ async function rutLoc() {
                 message: msg,
                 time: firebase.firestore.FieldValue.serverTimestamp()
             });
-            t.set(statsRef, { winners: stats.winners + 1 }, { merge: true });
+            t.set(statsRef, {
+                winners: stats.winners + 1,
+                shuffledRewards: shuffled   // ✅ Lưu thứ tự xáo để các lượt sau dùng chung
+            }, { merge: true });
 
             resultMoney = money;
             resultMsg = msg;
@@ -206,7 +224,7 @@ async function rutLoc() {
         });
 
         Swal.fire({
-            position: 'center', // ✅ Đã đổi sang center
+            position: 'center',
             html: `
                 <div style="padding:10px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;">
                     <div style="font-size:56px;margin-bottom:8px;line-height:1;">🧧</div>
@@ -233,7 +251,7 @@ async function rutLoc() {
         const isEmpty = e === "empty";
 
         Swal.fire({
-            position: 'center', // ✅ Đã đổi sang center
+            position: 'center',
             html: `
                 <div style="padding:8px 0 4px; text-align:center;">
                     <div style="font-size:52px; margin-bottom:15px;">${isUsed ? '🌹' : isEmpty ? '🪷' : '⚠️'}</div>
@@ -259,7 +277,7 @@ async function showWithdrawForm() {
 
     if (userData.used && (userData.money === 0 || userData.isWithdrawn)) {
         return Swal.fire({
-            position: 'center', // ✅ Đã đổi sang center
+            position: 'center',
             title: '<span style="color: #ff4d79; font-family: \'Dancing Script\', cursive; font-size: 2.2rem;">Nàng ơi...</span>',
             html: `
                 <div style="text-align: center; padding: 10px;">
@@ -279,7 +297,7 @@ async function showWithdrawForm() {
 
     if (currentBalance <= 0) {
         Swal.fire({
-            position: 'center', // ✅ Đã đổi sang center
+            position: 'center',
             title: '<span style="color: #ff4d79; font-family: \'Dancing Script\', cursive; font-size: 2.2rem;">Nàng ơi, chờ chút...</span>',
             html: `
                 <div style="text-align: center; padding: 10px;">
@@ -318,11 +336,9 @@ async function updateQR() {
     const name = doc.data().name || currentUser;
 
     if (bank && acc && currentBalance > 0) {
-
         const qrUrl = `https://img.vietqr.io/image/${bank}-${acc}-compact2.png?amount=${currentBalance}&addInfo=Loc83_${currentUser}_${name}`;
         document.getElementById('qrImg').src = qrUrl;
         document.getElementById('qrArea').style.display = 'block';
-
     } else {
         document.getElementById('qrArea').style.display = 'none';
     }
@@ -337,7 +353,7 @@ async function confirmWithdraw() {
     }
 
     const result = await Swal.fire({
-        position: 'center', // ✅ Đã đổi sang center
+        position: 'center',
         title: 'Xác nhận rút lộc?',
         html: `Bạn muốn rút <b style="color:#d81b60;">${currentBalance.toLocaleString()}đ</b> về tài khoản?`,
         icon: 'question',
@@ -362,7 +378,7 @@ async function confirmWithdraw() {
             });
 
             await Swal.fire({
-                position: 'center', // ✅ Đã đổi sang center
+                position: 'center',
                 icon: 'success',
                 title: 'Đã gửi yêu cầu!',
                 text: 'Hệ thống đang chờ Admin xác nhận và chuyển khoản.',
