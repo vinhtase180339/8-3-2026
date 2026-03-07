@@ -24,6 +24,110 @@
 
     <!-- Styles -->
     <link rel="stylesheet" href="admin.css">
+
+    <style>
+        /* ---- NÚT RESET ---- */
+        .btn-reset-game {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 11px 26px;
+            border-radius: 50px;
+            border: 1px solid rgba(232, 25, 74, .45);
+            background: transparent;
+            color: #ff6691;
+            font-family: 'Be Vietnam Pro', sans-serif;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all .35s cubic-bezier(.4, 0, .2, 1);
+            position: relative;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        .btn-reset-game::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, #a0102e, #e8194a);
+            opacity: 0;
+            transition: opacity .35s;
+        }
+
+        .btn-reset-game:hover {
+            color: #fff;
+            border-color: #e8194a;
+            box-shadow: 0 6px 22px rgba(232, 25, 74, .35);
+            transform: translateY(-2px);
+        }
+
+        .btn-reset-game:hover::before {
+            opacity: 1;
+        }
+
+        .btn-reset-game span {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ---- THANH RESET BAR ---- */
+        .reset-bar {
+            max-width: 860px;
+            margin: 0 auto 28px;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            animation: fadeSlideDown .7s cubic-bezier(.4, 0, .2, 1) .35s both;
+        }
+
+        .reset-bar-info {
+            font-size: 12px;
+            font-weight: 300;
+            color: rgba(253, 234, 234, .40);
+            letter-spacing: 0.5px;
+        }
+
+        .reset-bar-info strong {
+            color: rgba(253, 234, 234, .65);
+            font-weight: 600;
+        }
+
+        @media (max-width: 720px) {
+            .reset-bar {
+                padding: 0 16px;
+            }
+
+            .btn-reset-game {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+
+        /* ---- NÚT XÓA LỊCH SỬ ---- */
+        .btn-clear-history {
+            padding: 10px 20px !important;
+            font-size: 11.5px !important;
+            border-color: rgba(232, 25, 74, .35) !important;
+            color: #ff6691 !important;
+            white-space: nowrap;
+        }
+
+        .btn-clear-history::before {
+            background: linear-gradient(135deg, #7a0a1e, #e8194a) !important;
+        }
+
+        .btn-clear-history:hover {
+            color: #fff !important;
+            border-color: #e8194a !important;
+            box-shadow: 0 6px 22px rgba(232, 25, 74, .30) !important;
+        }
+    </style>
 </head>
 
 <body>
@@ -52,6 +156,16 @@
         </div>
     </section>
 
+    <!-- ✅ THANH RESET GAME -->
+    <div class="reset-bar">
+        <p class="reset-bar-info">
+            Trạng thái game hiện tại: <strong id="gameStatusText">Đang tải...</strong>
+        </p>
+        <button class="btn-reset-game" onclick="confirmResetGame()">
+            <span>🔄 Reset Vòng Rút Lộc Mới</span>
+        </button>
+    </div>
+
     <section class="search-box">
         <div class="search-wrap">
             <input type="text" id="searchInput" placeholder="Tìm theo tên hoặc STK...">
@@ -74,6 +188,9 @@
                 </div>
                 <button class="btn-export" onclick="exportCSV()">
                     <span>⬇ Xuất CSV</span>
+                </button>
+                <button class="btn-clear-history" onclick="confirmClearHistory()">
+                    <span>🗑 Xóa Lịch Sử</span>
                 </button>
             </div>
         </div>

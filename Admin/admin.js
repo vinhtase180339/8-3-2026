@@ -66,6 +66,141 @@ updateStats();
 
 
 /* ============================================================
+   GAME STATUS — hiển thị trạng thái vòng rút lộc
+============================================================ */
+db.collection("stats").doc("summary").onSnapshot(doc => {
+    const statusEl = document.getElementById('gameStatusText');
+    if (!statusEl) return;
+
+    if (!doc.exists) {
+        statusEl.textContent = 'Chưa có dữ liệu (0/5 lượt)';
+        return;
+    }
+
+    const data = doc.data();
+    const winners = data.winners || 0;
+    const remaining = Math.max(0, 5 - winners);
+
+    if (winners === 0) {
+        statusEl.innerHTML = `✨ Sẵn sàng — Chưa ai bốc lộc`;
+    } else if (winners >= 5) {
+        statusEl.innerHTML = `🔒 Đã đủ 5/5 lượt — Vòng này kết thúc`;
+    } else {
+        statusEl.innerHTML = `🎀 Đang chạy — ${winners}/5 lượt đã bốc · Còn lại ${remaining} lượt`;
+    }
+});
+
+
+/* ============================================================
+   RESET GAME — có xác nhận 2 bước + xóa used trên codes
+============================================================ */
+async function confirmResetGame() {
+    // Bước 1: Cảnh báo
+    const step1 = await Swal.fire({
+        position: 'center',
+        title: '<span style="color:#e8194a;font-family:\'Cormorant Garamond\',serif;font-size:1.8rem;">⚠️ Reset Vòng Rút Lộc?</span>',
+        html: `
+            <div style="text-align:center;line-height:1.8;font-size:14px;color:rgba(253,234,234,.75);">
+                Thao tác này sẽ:<br>
+                <b style="color:#ff6691;">① Xóa thứ tự giải đã xáo</b> (vòng mới sẽ xáo lại ngẫu nhiên)<br>
+                <b style="color:#ff6691;">② Đặt lại số lượt về 0</b><br>
+                <b style="color:#ff6691;">③ Reset trạng thái "used" của tất cả mã code</b><br><br>
+                <span style="font-size:12px;color:rgba(253,234,234,.45);">⚡ Lịch sử giao dịch sẽ <u>không bị xóa</u>.</span>
+            </div>`,
+        showCancelButton: true,
+        confirmButtonText: 'Tiếp tục →',
+        cancelButtonText: 'Hủy',
+        confirmButtonColor: '#e8194a',
+        cancelButtonColor: 'rgba(212,168,75,.4)',
+        background: '#2a0a14',
+        color: '#fdeaea',
+        backdrop: 'rgba(0,0,0,0.7)',
+    });
+    if (!step1.isConfirmed) return;
+
+    // Bước 2: Xác nhận lần cuối
+    const step2 = await Swal.fire({
+        position: 'center',
+        title: 'Xác nhận lần cuối',
+        html: `<p style="color:rgba(253,234,234,.75);font-size:14px;">Bạn chắc chắn muốn <b style="color:#e8194a;">reset toàn bộ vòng rút lộc</b> và cho phép tất cả mã bốc lại không?</p>`,
+        icon: 'warning',
+        iconColor: '#e8194a',
+        showCancelButton: true,
+        confirmButtonText: '✅ Đồng ý, Reset ngay!',
+        cancelButtonText: '❌ Hủy bỏ',
+        confirmButtonColor: '#e8194a',
+        cancelButtonColor: 'rgba(255,255,255,.1)',
+        background: '#2a0a14',
+        color: '#fdeaea',
+        reverseButtons: true,
+    });
+    if (!step2.isConfirmed) return;
+
+    // Loading
+    Swal.fire({
+        position: 'center',
+        title: 'Đang reset...',
+        html: '<p style="color:rgba(253,234,234,.65);font-size:13px;">Vui lòng chờ trong giây lát 🌸</p>',
+        allowOutsideClick: false,
+        showConfirmButton: false,
+        background: '#2a0a14',
+        color: '#fdeaea',
+        didOpen: () => Swal.showLoading(),
+    });
+
+    try {
+        // 1. Reset stats/summary
+        await db.collection("stats").doc("summary").set({
+            winners: 0,
+            shuffledRewards: firebase.firestore.FieldValue.delete()
+        }, { merge: true });
+
+        // 2. Reset tất cả codes: xóa used, money, reward, name, isWithdrawn
+        const codesSnap = await db.collection("codes").get();
+        const batch = db.batch();
+        codesSnap.forEach(doc => {
+            batch.update(doc.ref, {
+                used: firebase.firestore.FieldValue.delete(),
+                money: firebase.firestore.FieldValue.delete(),
+                reward: firebase.firestore.FieldValue.delete(),
+                name: firebase.firestore.FieldValue.delete(),
+                message: firebase.firestore.FieldValue.delete(),
+                time: firebase.firestore.FieldValue.delete(),
+                isWithdrawn: firebase.firestore.FieldValue.delete(),
+            });
+        });
+        await batch.commit();
+
+        // Thành công
+        Swal.fire({
+            position: 'center',
+            title: 'Reset thành công! 🎉',
+            html: `<p style="color:rgba(253,234,234,.75);font-size:14px;">Vòng rút lộc mới đã sẵn sàng.<br>Tất cả <b style="color:#d4a84b;">${codesSnap.size} mã</b> đã được kích hoạt lại.</p>`,
+            icon: 'success',
+            iconColor: '#1db87a',
+            confirmButtonColor: '#d4a84b',
+            timer: 3000,
+            timerProgressBar: true,
+            background: '#2a0a14',
+            color: '#fdeaea',
+        });
+
+        updateStats();
+
+    } catch (err) {
+        Swal.fire({
+            position: 'center',
+            title: 'Lỗi!',
+            text: err.message,
+            icon: 'error',
+            background: '#2a0a14',
+            color: '#fdeaea',
+        });
+    }
+}
+
+
+/* ============================================================
    REALTIME LISTENER — pending
 ============================================================ */
 db.collection("withdrawals").where("status", "==", "pending").onSnapshot(snap => {
@@ -151,8 +286,6 @@ let historyAllRows = [];
 let historyFiltered = [];
 let historyPage = 1;
 const HISTORY_PER_PAGE = 10;
-
-// Store raw Firestore data keyed by doc id for PDF generation
 const historyRawData = {};
 
 
@@ -211,7 +344,7 @@ function renderHistoryTable() {
 
 
 /* ============================================================
-   PDF trigger — lấy raw Firestore data rồi gọi printReceipt
+   PDF trigger
 ============================================================ */
 function triggerPDF(docId) {
     const raw = historyRawData[docId];
@@ -262,7 +395,6 @@ db.collection("withdrawals").where("status", "==", "completed")
         historyAllRows = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
         applyHistorySearch();
     }, () => {
-        // Fallback nếu chưa có composite index
         db.collection("withdrawals").where("status", "==", "completed").onSnapshot(snap2 => {
             snap2.docs.forEach(doc => { historyRawData[doc.id] = { id: doc.id, ...doc.data() }; });
             historyAllRows = snap2.docs
@@ -292,8 +424,108 @@ document.getElementById('historySearch').addEventListener('input', applyHistoryS
 
 
 /* ============================================================
-   EXPORT CSV
+   XÓA TOÀN BỘ LỊCH SỬ GIAO DỊCH
 ============================================================ */
+async function confirmClearHistory() {
+    if (!historyAllRows.length) {
+        Swal.fire({
+            position: 'center', title: 'Không có gì để xóa',
+            text: 'Lịch sử giao dịch đang trống rồi!',
+            icon: 'info', background: '#2a0a14', color: '#fdeaea', confirmButtonColor: '#d4a84b'
+        });
+        return;
+    }
+
+    // Bước 1: Cảnh báo
+    const step1 = await Swal.fire({
+        position: 'center',
+        title: '<span style="color:#e8194a;font-family:\'Cormorant Garamond\',serif;font-size:1.8rem;">🗑 Xóa Lịch Sử?</span>',
+        html: `
+            <div style="text-align:center;line-height:1.9;font-size:14px;color:rgba(253,234,234,.75);">
+                Sắp xóa vĩnh viễn <b style="color:#ff6691;">${historyAllRows.length} giao dịch</b> khỏi hệ thống.<br><br>
+                <span style="font-size:13px;color:#e8a020;">⚠️ Hành động này <u>không thể hoàn tác</u>!</span><br>
+                <span style="font-size:12px;color:rgba(253,234,234,.40);">Hãy xuất CSV trước nếu cần lưu trữ.</span>
+            </div>`,
+        showCancelButton: true,
+        confirmButtonText: 'Tiếp tục →',
+        cancelButtonText: 'Hủy',
+        confirmButtonColor: '#e8194a',
+        cancelButtonColor: 'rgba(255,255,255,.1)',
+        background: '#2a0a14',
+        color: '#fdeaea',
+        backdrop: 'rgba(0,0,0,0.75)',
+    });
+    if (!step1.isConfirmed) return;
+
+    // Bước 2: Nhập mật khẩu xác nhận
+    const step2 = await Swal.fire({
+        position: 'center',
+        title: 'Nhập mã xác nhận',
+        html: `<p style="color:rgba(253,234,234,.65);font-size:13px;margin-bottom:8px;">Gõ <b style="color:#ff6691;">XOA</b> để xác nhận xóa toàn bộ lịch sử</p>`,
+        input: 'text',
+        inputPlaceholder: 'Nhập XOA...',
+        inputAttributes: { autocomplete: 'off', style: 'text-align:center;font-weight:700;letter-spacing:4px;font-size:18px;' },
+        showCancelButton: true,
+        confirmButtonText: '🗑 Xóa ngay',
+        cancelButtonText: 'Hủy',
+        confirmButtonColor: '#e8194a',
+        cancelButtonColor: 'rgba(255,255,255,.1)',
+        background: '#2a0a14',
+        color: '#fdeaea',
+        preConfirm: (val) => {
+            if ((val || '').trim().toUpperCase() !== 'XOA') {
+                Swal.showValidationMessage('Nhập đúng "XOA" để tiếp tục!');
+            }
+            return val;
+        }
+    });
+    if (!step2.isConfirmed) return;
+
+    // Loading
+    Swal.fire({
+        position: 'center', title: 'Đang xóa...',
+        html: '<p style="color:rgba(253,234,234,.65);font-size:13px;">Vui lòng chờ 🌸</p>',
+        allowOutsideClick: false, showConfirmButton: false,
+        background: '#2a0a14', color: '#fdeaea',
+        didOpen: () => Swal.showLoading(),
+    });
+
+    try {
+        // Xóa toàn bộ theo batch (Firestore tối đa 500 doc/batch)
+        const snap = await db.collection("withdrawals").get();
+        const BATCH_SIZE = 400;
+        let batch = db.batch();
+        let count = 0;
+
+        for (const doc of snap.docs) {
+            batch.delete(doc.ref);
+            count++;
+            if (count % BATCH_SIZE === 0) {
+                await batch.commit();
+                batch = db.batch();
+            }
+        }
+        if (count % BATCH_SIZE !== 0) await batch.commit();
+
+        updateStats();
+
+        Swal.fire({
+            position: 'center',
+            title: 'Đã xóa sạch! 🗑',
+            html: `<p style="color:rgba(253,234,234,.75);font-size:14px;">Đã xóa <b style="color:#ff6691;">${snap.size} giao dịch</b> khỏi hệ thống.</p>`,
+            icon: 'success', iconColor: '#e8194a',
+            timer: 2500, timerProgressBar: true,
+            showConfirmButton: false,
+            background: '#2a0a14', color: '#fdeaea',
+        });
+
+    } catch (err) {
+        Swal.fire({
+            position: 'center', title: 'Lỗi!', text: err.message,
+            icon: 'error', background: '#2a0a14', color: '#fdeaea'
+        });
+    }
+}
 function exportCSV() {
     if (!historyAllRows.length) {
         Swal.fire({ position: 'center', title: 'Không có dữ liệu', text: 'Chưa có giao dịch nào để xuất.', icon: 'info', background: '#2a0a14', color: '#fdeaea', confirmButtonColor: '#d4a84b' });
@@ -307,148 +539,4 @@ function exportCSV() {
     a.click();
     URL.revokeObjectURL(a.href);
     Swal.fire({ position: 'center', title: 'Xuất thành công! 🌸', text: `Đã xuất ${historyAllRows.length} giao dịch.`, icon: 'success', timer: 1800, showConfirmButton: false, background: '#2a0a14', color: '#fdeaea' });
-}
-
-
-/* ============================================================
-   PDF RECEIPT GENERATOR - BRANDED PINK EDITION (#FFB7B2)
-   Gọi từ: triggerPDF(docId)
-============================================================ */
-
-/**
- * 1. Hàm định dạng thời gian riêng cho PDF (Fix lỗi undefined)
- */
-/* ============================================================
-   PHẦN CẬP NHẬT: PDF RECEIPT GENERATOR - PINK EDITION
-   ============================================================ */
-
-// 1. Hàm bổ trợ định dạng thời gian (Phải có để không lỗi undefined)
-
-function formatTimePDF(ts) {
-    if (!ts) return '—';
-    let date;
-    if (ts.toDate) date = ts.toDate();
-    else if (ts.seconds) date = new Date(ts.seconds * 1000);
-    else date = new Date(ts);
-
-    return date.toLocaleString('vi-VN', {
-        day: '2-digit', month: '2-digit', year: 'numeric',
-        hour: '2-digit', minute: '2-digit', second: '2-digit'
-    });
-}
-
-// 2. Hàm chính tạo PDF
-function printReceipt(data) {
-    const { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a5' });
-
-    const W = doc.internal.pageSize.getWidth();   // 148 mm
-    const H = doc.internal.pageSize.getHeight();  // 210 mm
-    const amount = Number(data.amount || 0);
-
-    // Bảng màu hồng pastel đồng bộ #FFB7B2
-    const pinkPastel = [255, 183, 178];
-    const pinkDeep = [212, 120, 114];
-    const textColor = [80, 60, 60];
-
-    // Helpers vẽ nhanh
-    const cx = (text, y, size, style = 'normal', color = textColor) => {
-        doc.setFontSize(size);
-        doc.setFont('helvetica', style);
-        doc.setTextColor(...color);
-        doc.text(text, W / 2, y, { align: 'center' });
-    };
-    const lx = (text, x, y, size, style = 'normal', color = textColor) => {
-        doc.setFontSize(size);
-        doc.setFont('helvetica', style);
-        doc.setTextColor(...color);
-        doc.text(text, x, y);
-    };
-    const rx = (text, x, y, size, style = 'normal', color = [50, 30, 30]) => {
-        doc.setFontSize(size);
-        doc.setFont('helvetica', style);
-        doc.setTextColor(...color);
-        doc.text(text, x, y, { align: 'right' });
-    };
-
-    // --- Bắt đầu vẽ nội dung ---
-    doc.setFillColor(255, 255, 255);
-    doc.rect(0, 0, W, H, 'F');
-
-    // Khối Header màu hồng
-    doc.setFillColor(...pinkPastel);
-    doc.rect(0, 0, W, 45, 'F');
-
-    /// 1. Hình tròn Logo làm nền
-    doc.setFillColor(255, 255, 255);
-    doc.circle(W / 2, 20, 15, 'F');
-
-    // 2. CHÈN LOGO
-    const logoUrl = "../image/logo.png";
-    try {
-        // Sử dụng định dạng 'PNG' hoặc 'JPEG' tùy theo file của bạn
-        // Tọa độ (W/2 - 10, 10) và kích thước 20x20mm để nằm gọn trong vòng tròn
-        doc.addImage(logoUrl, 'PNG', W / 2 - 10, 10, 20, 20);
-    } catch (e) {
-        console.warn("Không thể tải logo từ đường dẫn, đang sử dụng văn bản thay thế.");
-        // Thay vì dùng icon 🌸 (dễ bị lỗi Ø<ß8), ta dùng chữ "GGD" hoặc để trống
-        doc.setFontSize(10);
-        doc.setTextColor(212, 120, 114); // Màu hồng đậm
-        doc.setFont('helvetica', 'bold');
-        doc.text('Khu Tu Tri GGD', W / 2, 22, { align: 'center' });
-    }
-
-    cx('PHIEU XAC NHAN GIAO DICH', 55, 12, 'bold', pinkDeep);
-    cx('CHUC MUNG NGAY QUOC TE PHU NU 8/3', 62, 7, 'normal', [150, 100, 100]);
-
-    // Mã giao dịch
-    const refNo = `GGD-${(data.code || 'XXX').toUpperCase()}-${Date.now().toString().slice(-4)}`;
-    doc.setDrawColor(...pinkPastel);
-    doc.setLineWidth(0.5);
-    doc.roundedRect(W / 2 - 35, 68, 70, 8, 4, 4, 'S');
-    cx(`Ma giao dich: ${refNo}`, 73.5, 7, 'bold', pinkDeep);
-
-    // Bảng dữ liệu
-    let rowY = 90;
-    const rows = [
-        { label: 'Nguoi nhan (Code):', value: (data.code || '—').toUpperCase() },
-        { label: 'Ngan hang:', value: (data.bank || '—').toUpperCase() },
-        { label: 'So tai khoan:', value: data.account || '—' },
-        { label: 'Thoi gian xu ly:', value: formatTimePDF(data.processedAt || data.createdAt) },
-    ];
-
-    rows.forEach((r) => {
-        doc.setDrawColor(245, 230, 230);
-        doc.line(15, rowY + 3, W - 15, rowY + 3);
-        lx(r.label, 18, rowY, 8.5, 'normal', [130, 110, 110]);
-        rx(r.value, W - 18, rowY, 9, 'bold', [60, 40, 40]);
-        rowY += 12;
-    });
-
-    // Khối tiền
-    const amountY = rowY + 12;
-    doc.setFillColor(255, 248, 248);
-    doc.roundedRect(15, amountY - 8, W - 30, 20, 3, 3, 'F');
-    doc.setDrawColor(...pinkPastel);
-    doc.roundedRect(15, amountY - 8, W - 30, 20, 3, 3, 'S');
-
-    lx('TONG SO TIEN:', 22, amountY + 4, 8, 'bold', pinkDeep);
-    rx(`${amount.toLocaleString('vi-VN')} VND`, W - 22, amountY + 5, 15, 'bold', pinkDeep);
-
-    // Dấu mộc
-    doc.setDrawColor(...pinkPastel);
-    doc.setLineWidth(0.8);
-    doc.circle(W - 30, H - 42, 14, 'S');
-    doc.setFontSize(7);
-    doc.setTextColor(...pinkDeep);
-    doc.text('DA DUYET', W - 30, H - 44, { align: 'center' });
-    doc.text('ADMIN GGD', W - 30, H - 39, { align: 'center' });
-
-    // Chân trang
-    doc.setFillColor(...pinkPastel);
-    doc.rect(0, H - 15, W, 15, 'F');
-    cx('He thong Khu Tu Tri GGD · Chuc ban 8/3 hanh phuc!', H - 6, 7, 'normal', [255, 255, 255]);
-
-    const fileName = `Bill-8M3-${(data.code || 'User').toLowerCase()}.pdf`;
-    doc.save(fileName);
 }
