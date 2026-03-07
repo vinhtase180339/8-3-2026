@@ -8,10 +8,10 @@ let fireworkInterval;
 
 video.load();
 
-/* FALLBACK */
+/* FALLBACK: nhảy trang sau 10s nếu không có gì xảy ra */
 const fallback = setTimeout(() => {
     window.location.href = "Home/index.html";
-}, 8000);
+}, 10000);
 
 /* HÀM DỪNG VÀ XÓA PHÁO HOA */
 function stopFireworks() {
@@ -42,20 +42,45 @@ function startVideo() {
     logoScreen.style.opacity = "0";
     setTimeout(() => { logoScreen.style.display = "none"; }, 600);
 
+    // Unlock audio context trên iOS/Android
+    try {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) {
+            const ctx = new AudioContext();
+            ctx.resume();
+        }
+    } catch (e) { }
+
     const tryPlay = () => {
+        // Bước 1: play với muted
         video.muted = true;
-        video.play().then(() => {
-            video.muted = false;
-        }).catch(err => {
-            console.log("Video error:", err);
-            window.location.href = "Home/index.html";
-        });
+        const playPromise = video.play();
+
+        if (playPromise !== undefined) {
+            playPromise.then(() => {
+                // Bước 2: unmute SAU KHI play thành công
+                video.muted = false;
+                video.volume = 1;
+            }).catch(err => {
+                console.log("Video error:", err);
+                // Nếu lỗi, thử play lại với muted vĩnh viễn
+                video.muted = true;
+                video.play().catch(() => {
+                    window.location.href = "Home/index.html";
+                });
+            });
+        }
     };
 
     if (video.readyState >= 2) {
         tryPlay();
     } else {
         video.addEventListener("canplay", tryPlay, { once: true });
+        // Timeout nếu canplay không bao giờ fire
+        setTimeout(() => {
+            if (!video.paused) return;
+            tryPlay();
+        }, 3000);
     }
 }
 
