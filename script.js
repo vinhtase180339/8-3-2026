@@ -6,8 +6,6 @@ const enterBtn = document.querySelector(".enter-btn");
 let started = false;
 let fireworkInterval;
 
-video.load();
-
 /* FALLBACK: nhảy trang sau 10s nếu không có gì xảy ra */
 const fallback = setTimeout(() => {
     window.location.href = "Home/index.html";
